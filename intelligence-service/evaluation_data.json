@@ -1,0 +1,26 @@
+{
+  "water": [
+    "burst pipe releasing water by gate",
+    "faucet dripping in community hall"
+  ],
+  "roads": [
+    "pothole beside pedestrian crossing",
+    "sidewalk surface has cracks"
+  ],
+  "sanitation": [
+    "rubbish bags not collected",
+    "overflowing waste bin attracts insects"
+  ],
+  "electricity": [
+    "streetlight flickering after sunset",
+    "exposed wiring near meter box"
+  ],
+  "drainage": [
+    "sewer blocked and sewage backing up",
+    "stormwater gutter clogged"
+  ],
+  "other": [
+    "playground bench damaged",
+    "clubhouse door handle loose"
+  ]
+}
