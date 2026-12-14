@@ -9,3 +9,7 @@ __pycache__/
 .venv/
 coverage/
 .DS_Store
+
+# Browser test outputs
+playwright-report/
+test-results/
