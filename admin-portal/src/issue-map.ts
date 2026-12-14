@@ -1,0 +1,46 @@
+import {AfterViewInit,Component,ElementRef,Input,OnChanges,OnDestroy,ViewChild} from '@angular/core';
+import * as L from 'leaflet';
+
+export interface MapIssue {
+  title:string; category:string; priority:number; status:string;
+  location:{coordinates:number[]};
+}
+@Component({
+  selector:'issue-map',
+  standalone:true,
+  template:'<div #canvas class="map" aria-label="Map of reported community issues"></div>',
+  styles:['.map{height:360px;width:100%;border-radius:12px;background:#e1ebe7}']
+})
+export class IssueMap implements AfterViewInit,OnChanges,OnDestroy {
+  @Input() issues:MapIssue[]=[];
+  @ViewChild('canvas',{static:true}) canvas!:ElementRef<HTMLDivElement>;
+  private map?:L.Map;
+  private markers?:L.LayerGroup;
+  ngAfterViewInit(){
+    this.map=L.map(this.canvas.nativeElement,{scrollWheelZoom:false}).setView([0,0],2);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(this.map);
+    this.markers=L.layerGroup().addTo(this.map);
+    this.render();
+  }
+  ngOnChanges(){this.render();}
+  ngOnDestroy(){this.map?.remove();}
+  private render(){
+    if(!this.map||!this.markers)return;
+    this.markers.clearLayers();
+    const points:L.LatLngTuple[]=[];
+    for(const i of this.issues){
+      const [lng,lat]=i.location.coordinates;
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)continue;
+      const point:L.LatLngTuple=[lat,lng]; points.push(point);
+      const color=i.status==='resolved'?'#16815f':i.priority>=4?'#b52d38':'#cc8612';
+      const content=document.createElement('div');
+      const title=document.createElement('strong');title.textContent=i.title;
+      const detail=document.createElement('p');detail.textContent=i.category+' · '+i.status.replaceAll('_',' ')+' · priority '+i.priority+'/5';
+      content.append(title,detail);
+      L.circleMarker(point,{radius:9,color,fillColor:color,fillOpacity:0.8,weight:2}).bindPopup(content).addTo(this.markers);
+    }
+    if(points.length)this.map.fitBounds(L.latLngBounds(points),{padding:[28,28],maxZoom:16});
+  }
+}
