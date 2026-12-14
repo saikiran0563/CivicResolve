@@ -28,3 +28,9 @@ Python POST /analyze accepts a title, description, coordinates, and up to 50 nea
 
 ## Before production
 Use managed secrets, TLS, least-privilege database accounts, secure image processing with metadata removal, pagination, audit logs, backup/restore, accessible UI, monitoring, abuse protection and independent security testing. Add privacy consent, retention and deletion policies. Do not treat this local MVP as a production-ready government platform.
+
+## Realtime and notification API (v0.3)
+
+- `GET /api/notifications`: returns `{items, unread, readThrough}` for the latest 50 authorized activity entries. Each item contains `_id`, `issueId`, `title`, `status`, `at`, and `read`.
+- `PATCH /api/notifications/read`: body `{through: ISO timestamp}` from the list response. Advances the signed-in account's read cursor monotonically.
+- Socket.IO at the backend origin: connect with `auth: {token}`. Server verifies JWT, account and role; disconnects on token expiry. Rooms are server-assigned. `issues:changed` signals clients to reload authorized REST data; `notifications:changed` signals read-state updates. No private payload or client mutation events. Reconnect triggers a fresh REST read. No multi-instance adapter or OS push notification support.
