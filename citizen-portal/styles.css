@@ -47,3 +47,5 @@ main button.form-submit{width:100%;margin:16px 0 12px}
 @media(max-width:639px){.portal-actions{width:100%}.portal-actions button{min-width:0}}
 @media(max-width:280px){.portal-actions{grid-template-columns:minmax(0,1fr)}}
 .model-meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+
+.language-picker{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 16px;flex-wrap:wrap}.language-picker label{margin:0}.language-picker select{width:auto;min-width:120px;max-width:100%;min-height:44px}.hotspot-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.hotspot-list article{margin:0;background:#f8fafb}.portal-actions button,.worker-actions button{overflow-wrap:anywhere}
