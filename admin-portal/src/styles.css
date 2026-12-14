@@ -32,3 +32,18 @@ ion-content{--background:var(--bg);--color:var(--ink)}ion-toolbar{--background:#
 .live-list{list-style:none;padding:0;margin:14px 0 0;max-height:320px;overflow:auto}
 .live-list li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .live-list li strong,.live-list li span{display:block}.live-list li span{font-size:13px;color:var(--muted)}
+
+/* Match the field-worker portal's compact toolbar and action layout. */
+header.portal-toolbar{min-height:58px;display:flex;align-items:center;padding:10px max(20px,env(safe-area-inset-right)) 10px max(20px,env(safe-area-inset-left));background:#123d3a;color:#fff;box-shadow:0 2px 5px #0002}
+header.portal-toolbar h1{font-size:clamp(16px,4vw,20px);font-weight:700;line-height:1.4;margin:0;letter-spacing:0}
+.portal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.portal-actions button{width:100%;min-width:112px;margin:0}
+main button{appearance:none;-webkit-appearance:none;min-height:48px;padding:12px 18px;font-size:15px;line-height:1.4;touch-action:manipulation}
+main button.secondary{background:#fff;color:var(--primary-dark);border-color:#8cb6ab}
+main button.secondary:hover:not(:disabled){background:var(--soft)}
+main button.form-submit{width:100%;margin:16px 0 12px}
+.portal-navigation{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;color:var(--primary-dark)}
+.portal-navigation a{background:var(--surface);border:1px solid var(--line);flex:1 1 auto;justify-content:center}
+@media(max-width:639px){.portal-actions{width:100%}.portal-actions button{min-width:0}}
+@media(max-width:280px){.portal-actions{grid-template-columns:minmax(0,1fr)}}
+.model-meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
