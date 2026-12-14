@@ -1,0 +1,28 @@
+from fastapi import FastAPI
+from pydantic import BaseModel, Field
+from engine import analyze
+
+app=FastAPI(title="CivicResolve Intelligence",version="0.1.0")
+
+class Candidate(BaseModel):
+    id: str
+    title: str = Field(max_length=120)
+    description: str = Field(max_length=2000)
+    latitude: float = Field(ge=-90,le=90)
+    longitude: float = Field(ge=-180,le=180)
+    category: str
+
+class Report(BaseModel):
+    title: str = Field(min_length=5,max_length=120)
+    description: str = Field(min_length=10,max_length=2000)
+    latitude: float = Field(ge=-90,le=90)
+    longitude: float = Field(ge=-180,le=180)
+    candidates: list[Candidate] = Field(default_factory=list,max_length=50)
+
+@app.get("/health")
+def health():
+    return {"status":"ok"}
+
+@app.post("/analyze")
+def analyze_report(report: Report):
+    return analyze(report.title,report.description,report.latitude,report.longitude,[c.model_dump() for c in report.candidates])
