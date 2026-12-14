@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.angular/
+__pycache__/
+*.py[cod]
+.venv/
+coverage/
+.DS_Store
