@@ -21,3 +21,14 @@ ion-content{--background:var(--bg);--color:var(--ink)}ion-toolbar{--background:#
 @media(min-width:1280px){.report-grid.admin-reports{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){header{gap:8px}header nav{width:100%;gap:4px}header nav a{padding:6px 8px;font-size:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats section{padding:13px}.actions>*{flex:1 1 auto}.brand-mark{width:36px;height:36px}.page-intro{margin-bottom:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Live activity panel */
+.live-panel{margin-bottom:18px}.live-panel h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.live-count{font-size:12px;color:#155b49;background:#d9efe6;border-radius:20px;padding:4px 9px}
+.live-state{font-size:13px;color:var(--muted);font-weight:650;display:inline-flex;align-items:center;gap:6px}
+.live-state::before{content:"";width:9px;height:9px;border-radius:50%;background:#a97122}
+.live-state[data-live=true]::before{background:#16815f}
+.live-panel summary{cursor:pointer;font-weight:650;min-height:44px;padding:10px 0;color:var(--primary-dark)}
+.live-list{list-style:none;padding:0;margin:14px 0 0;max-height:320px;overflow:auto}
+.live-list li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.live-list li strong,.live-list li span{display:block}.live-list li span{font-size:13px;color:var(--muted)}
