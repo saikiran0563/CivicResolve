@@ -1,0 +1,30 @@
+# REST API
+
+Base URL: http://localhost:3000/api. Use Authorization: Bearer TOKEN for protected routes.
+
+| Method | Path | Role | Body |
+|---|---|---|---|
+| POST | /auth/register | Public | email, password |
+| POST | /auth/login | Public | email, password |
+| GET | /issues | Signed in | None; latest 100 authorized records |
+| POST | /issues | Citizen | title, description, latitude, longitude, optional photo data URL |
+| GET | /workers | Admin | None |
+| PATCH | /issues/:id/assign | Admin | workerId |
+| PATCH | /issues/:id/status | Assigned worker | status, note, optional photo |
+
+State machine: reported -> assigned -> in_progress -> resolved. Atomic updates prevent conflicting transitions. Citizens see only their own reports. Workers see only assigned reports. Administrators can see all reports.
+
+Python POST /analyze accepts a title, description, coordinates, and up to 50 nearby candidates. MongoDB's 2dsphere index prefilters unresolved incidents within 150 m. Python computes Haversine distance and Jaccard token similarity; same-category candidates within 100 m with similarity >= 0.4 are suggested. This is a heuristic, with false positives and false negatives. Priority is a 2–5 score based on keywords and potential duplicates, not a safety assessment.
+
+## Manual smoke test
+1. Register a synthetic citizen account.
+2. Submit title "Water pipe burst", description "Water leaking near gate", coordinates 17.4, 78.4.
+3. Submit an identical report. Expect a duplicate suggestion.
+4. Sign in as the bootstrap administrator and assign a report.
+5. Sign in as the bootstrap worker. Start work, then mark resolved with a note.
+6. Refresh the citizen portal and verify the history.
+7. Verify another citizen cannot list the original reports. Verify a citizen cannot call assignment endpoints.
+8. Restart containers without deleting volumes and verify persistence.
+
+## Before production
+Use managed secrets, TLS, least-privilege database accounts, secure image processing with metadata removal, pagination, audit logs, backup/restore, accessible UI, monitoring, abuse protection and independent security testing. Add privacy consent, retention and deletion policies. Do not treat this local MVP as a production-ready government platform.
