@@ -34,3 +34,7 @@ Use managed secrets, TLS, least-privilege database accounts, secure image proces
 - `GET /api/notifications`: returns `{items, unread, readThrough}` for the latest 50 authorized activity entries. Each item contains `_id`, `issueId`, `title`, `status`, `at`, and `read`.
 - `PATCH /api/notifications/read`: body `{through: ISO timestamp}` from the list response. Advances the signed-in account's read cursor monotonically.
 - Socket.IO at the backend origin: connect with `auth: {token}`. Server verifies JWT, account and role; disconnects on token expiry. Rooms are server-assigned. `issues:changed` signals clients to reload authorized REST data; `notifications:changed` signals read-state updates. No private payload or client mutation events. Reconnect triggers a fresh REST read. No multi-instance adapter or OS push notification support.
+
+## Classification metadata (v0.4)
+
+Python `GET /model` provides the algorithm, version, class list, threshold and training data description. `POST /analyze` additionally returns `classification_source`, `model_category`, `model_score`, and `model_version`. Node stores and returns these as `classificationSource`, `modelCategory`, `modelScore`, and `modelVersion` for new reports. Fields are optional for legacy reports. The model score is uncalibrated; the selected category can differ from the model suggestion because of rule fallback.
