@@ -7,8 +7,8 @@ import helmet from 'helmet';
 import {rateLimit} from 'express-rate-limit';
 import {credentials,reportInput,updateInput,allowedTransition,isObjectId} from './domain.js';
 
-const {MONGO_URI,JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD,WORKER_EMAIL,WORKER_PASSWORD,INTELLIGENCE_URL='http://localhost:8000'}=process.env;
-if(!MONGO_URI||!JWT_SECRET||JWT_SECRET.length<32||JWT_SECRET.startsWith('replace-'))throw Error('Set Mongo URI and a unique JWT secret of at least 32 characters');
+const {MONGO_URI,MONGO_USER,MONGO_PASSWORD,JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD,WORKER_EMAIL,WORKER_PASSWORD,INTELLIGENCE_URL='http://localhost:8000'}=process.env;
+if(!MONGO_URI||!MONGO_USER||!MONGO_PASSWORD||!JWT_SECRET||JWT_SECRET.length<32||JWT_SECRET.startsWith('replace-'))throw Error('Set Mongo connection credentials and a unique JWT secret of at least 32 characters');
 const app=express();
 app.use(helmet());
 app.use(cors({origin:['http://localhost:5173','http://localhost:4200','http://localhost:5174','http://127.0.0.1:5173','http://127.0.0.1:4200','http://127.0.0.1:5174']}));
@@ -90,7 +90,7 @@ async function bootstrap(email,password,role){
  await User.create({email:parsed.data.email,passwordHash:await bcrypt.hash(password,12),role});
 }
 async function start(){
- for(let attempt=0;attempt<30;attempt++){try{await mongoose.connect(MONGO_URI,{serverSelectionTimeoutMS:3000});break;}catch(e){if(attempt===29)throw e;await new Promise(r=>setTimeout(r,2000));}}
+ for(let attempt=0;attempt<30;attempt++){try{await mongoose.connect(MONGO_URI,{user:MONGO_USER,pass:MONGO_PASSWORD,serverSelectionTimeoutMS:3000});break;}catch(e){if(attempt===29)throw e;await new Promise(r=>setTimeout(r,2000));}}
  await User.init();await Issue.init();
  await bootstrap(ADMIN_EMAIL,ADMIN_PASSWORD,'admin');await bootstrap(WORKER_EMAIL,WORKER_PASSWORD,'worker');
  app.listen(3000,'0.0.0.0',()=>console.log('CivicResolve API listening on 3000'));
