@@ -34,6 +34,7 @@ for(const portal of portals){
     await page.setViewportSize({width:320,height:720});
     await page.goto('http://localhost:'+portal.port);
     await expect(page.getByLabel('Email',{exact:true})).toBeVisible();
+    if(portal.role==='worker')await expect(page.getByRole('button',{name:'Sign in',exact:true})).toHaveCSS('min-height','48px');
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:900});
       await assertFits(page);
@@ -46,6 +47,15 @@ for(const portal of portals){
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:900});
       await assertFits(page);
+      if(portal.role==='worker'){
+        const refresh=page.getByRole('button',{name:'Refresh',exact:true});
+        const signout=page.getByRole('button',{name:'Sign out',exact:true});
+        const start=page.getByRole('button',{name:'Start work',exact:true});
+        await expect(refresh).toBeEnabled();await expect(signout).toBeEnabled();await expect(start).toBeEnabled();
+        for(const button of [refresh,signout,start]){await expect(button).toBeVisible();await expect(button).toHaveCSS('min-height','48px');const bounds=await button.boundingBox();expect(bounds.height).toBeGreaterThanOrEqual(48);expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);}
+        const a=await refresh.boundingBox(),b=await signout.boundingBox();expect(Math.abs(a.height-b.height)).toBeLessThanOrEqual(1);
+      }
     }
+    if(portal.role==='worker'){await page.getByRole('button',{name:'Refresh',exact:true}).click();await expect(page.getByRole('heading',{name:issue.title})).toBeVisible();await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page.getByRole('heading',{name:'Worker sign in'})).toBeVisible();}
   });
 }
