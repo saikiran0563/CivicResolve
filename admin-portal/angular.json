@@ -15,7 +15,10 @@
             "polyfills": [
               "zone.js"
             ],
-            "outputPath": "dist/admin"
+            "outputPath": "dist/admin",
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css"
+            ]
           }
         },
         "serve": {
