@@ -12,6 +12,9 @@ const outsider=await request('/auth/register','POST',{email:'outsider'+suffix+'@
 const admin=await request('/auth/login','POST',{email:process.env.ADMIN_EMAIL,password:process.env.ADMIN_PASSWORD});
 const worker=await request('/auth/login','POST',{email:process.env.WORKER_EMAIL,password:process.env.WORKER_PASSWORD});
 assert.equal(admin.role,'admin');assert.equal(worker.role,'worker');
+await request('/hotspots','GET',null,citizen.token,403);
+await request('/hotspots','GET',null,worker.token,403);
+const hotspots=await request('/hotspots','GET',null,admin.token);assert.ok(Array.isArray(hotspots.clusters));assert.equal(hotspots.link_radius_m,150);
 const report={title:'Water pipe burst',description:'Water leaking near gate',latitude:17.4,longitude:78.4};
 const first=await request('/issues','POST',report,citizen.token,201);
 const second=await request('/issues','POST',report,citizen.token,201);
