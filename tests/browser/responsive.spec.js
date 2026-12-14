@@ -28,12 +28,15 @@ for(const portal of portals){
       const req=route.request(),path=new URL(req.url()).pathname;
       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, PATCH, OPTIONS','access-control-allow-headers':'content-type, authorization'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-      const data=path.endsWith('/auth/login')?{token:'layout-test-only',role:portal.role}:path.endsWith('/workers')?[]:path.endsWith('/notifications')?{items:[],unread:0,readThrough:null}:[issue];
+      const data=path.endsWith('/auth/login')?{token:'layout-test-only',role:portal.role}:path.endsWith('/workers')?[]:path.endsWith('/notifications')?{items:[],unread:0,readThrough:null}:path.endsWith('/hotspots')?{clusters:[],sample_count:1,link_radius_m:150,minimum_reports:3}:[issue];
       await route.fulfill({status:200,headers,json:data});
     });
     await page.setViewportSize({width:320,height:720});
     await page.goto('http://localhost:'+portal.port);
     await expect(page.getByLabel('Email',{exact:true})).toBeVisible();
+    await page.locator('#language').selectOption('te');await expect(page.locator('html')).toHaveAttribute('lang','te');await expect(page.getByLabel('ఇమెయిల్',{exact:true})).toBeVisible();
+    await page.locator('#language').selectOption('hi');await expect(page.locator('html')).toHaveAttribute('lang','hi');await expect(page.getByLabel('ईमेल',{exact:true})).toBeVisible();
+    await page.locator('#language').selectOption('en');
     await expect(page.getByRole('button',{name:'Sign in',exact:true})).toHaveCSS('min-height','48px');
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:900});
