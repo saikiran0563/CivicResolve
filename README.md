@@ -52,6 +52,22 @@ docker compose up -d --no-deps citizen admin worker
 
 See [responsive verification](docs/RESPONSIVE.md) for optional automated Chromium, Firefox and WebKit layout tests. Local services remain bound to localhost; actual phone access requires a suitable secure deployment.
 
+## v0.3 — Live updates and notifications
+
+The Node API hosts authenticated Socket.IO connections. Citizens receive updates for their own reports, administrators for all reports, and workers for assigned reports. Clients fetch authorized REST data on connection/reconnection and issue changes; socket messages contain no private report payload. Each portal includes connection status, recent notification history and a persistent per-account read timestamp.
+
+Update the four changed services (keep .env and MongoDB volume):
+
+```sh
+git pull origin main
+docker compose --parallel 1 build backend citizen admin worker
+docker compose up -d --no-deps backend citizen admin worker
+```
+
+Open the three portals in separate tabs and sign in. Submit a synthetic issue, assign it, and start/resolve it. Verify the other tabs update without manual refresh. Run backend unit tests and the existing API smoke test. For a real Socket.IO integration test, use `cd tests/browser`, `npm install`, then `npm run test:realtime`; it creates synthetic accounts and complaints. Use a disposable local database.
+
+Notifications show the most recent 50 authorized issue-history entries (including existing history). The unread count covers that window. Mark all read advances a per-user timestamp; events with the same timestamp share read status. No external email, operating-system push alerts or offline delivery are implemented. Single backend instance only; production scaling needs a shared adapter and appropriate deployment configuration.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
@@ -61,7 +77,7 @@ React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal a
 ## Scope and limitations
 - Authentication, role-based access, private citizen complaints, assignment, status history, photo evidence, coordinates, rule-based classification and duplicate suggestions.
 - Duplicate candidates require human review; no automatic merging. Priority is advisory, not emergency dispatch.
-- Local development only: no government integration, live cloud deployment, trained ML model, production security audit, native mobile packaging, or real-time push notifications.
+- Local development only: no government integration, live cloud deployment, trained ML model, production security audit, native mobile packaging, or operating-system push notifications.
 - Bootstrap accounts are created on the first startup; changing .env does not reset existing account passwords.
 - Use synthetic test data. Do not publish real names, coordinates, or photos. The local photo limit is 1 MB.
 - Dependencies are pinned at major/minor ranges for a starter project; generate and commit lockfiles after installing and testing.
