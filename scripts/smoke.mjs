@@ -16,6 +16,7 @@ const report={title:'Water pipe burst',description:'Water leaking near gate',lat
 const first=await request('/issues','POST',report,citizen.token,201);
 const second=await request('/issues','POST',report,citizen.token,201);
 assert.equal(first.category,'water');assert.ok(second.duplicateCount>=1);
+assert.ok(['ml','rules'].includes(first.classificationSource));assert.equal(typeof first.modelVersion,'string');assert.ok(typeof first.modelScore==='number'&&first.modelScore>=0&&first.modelScore<=1);
 assert.equal((await request('/issues','GET',null,outsider.token)).length,0);
 const workers=await request('/workers','GET',null,admin.token);
 const assigned=workers.find(w=>w.email===process.env.WORKER_EMAIL.toLowerCase());
@@ -27,5 +28,6 @@ await request('/issues/'+first.id+'/status','PATCH',{status:'resolved',note:'Can
 await request('/issues/'+first.id+'/status','PATCH',{status:'in_progress',note:'Started repairs'},worker.token);
 await request('/issues/'+first.id+'/status','PATCH',{status:'resolved',note:'Pipe repaired'},worker.token);
 const resolved=(await request('/issues','GET',null,citizen.token)).find(i=>i._id===first.id);
+assert.equal(resolved.classificationSource,first.classificationSource);assert.equal(resolved.modelVersion,first.modelVersion);
 assert.equal(resolved.status,'resolved');assert.equal(resolved.history.length,4);
 console.log('Smoke test passed: registration, classification, duplicate detection, access controls, assignment and resolution');
