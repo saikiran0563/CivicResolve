@@ -44,3 +44,5 @@ ion-content{--background:var(--bg);--color:var(--ink)}ion-toolbar{--background:#
 .live-list{list-style:none;padding:0;margin:14px 0 0;max-height:320px;overflow:auto}
 .live-list li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .live-list li strong,.live-list li span{display:block}.live-list li span{font-size:13px;color:var(--muted)}
+
+.language-picker{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 16px;flex-wrap:wrap}.language-picker label{margin:0}.language-picker select{width:auto;min-width:120px;max-width:100%;min-height:44px}.hotspot-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}.hotspot-list article{margin:0;background:#f8fafb}.portal-actions button,.worker-actions button{overflow-wrap:anywhere}
