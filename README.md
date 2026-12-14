@@ -38,6 +38,20 @@ An optional Leaflet map shows report locations with status/priority colors. Enab
 
 To update an existing setup, run `git pull origin main` and `docker compose up -d --build --no-deps admin`. Preserve your existing .env and database volume.
 
+## v0.2.1 — Responsive frontend
+
+All three portals share a responsive, mobile-first design system, with redesigned sign-in pages, adaptive dashboard cards, flexible incident lists, larger touch controls, accessible labels and keyboard focus states. Citizen and worker portals now include search; worker orders can be filtered by status. The administrator map resizes with its container.
+
+Update an existing setup without touching the API or database:
+
+```sh
+git pull origin main
+docker compose --parallel 1 build citizen admin worker
+docker compose up -d --no-deps citizen admin worker
+```
+
+See [responsive verification](docs/RESPONSIVE.md) for optional automated Chromium, Firefox and WebKit layout tests. Local services remain bound to localhost; actual phone access requires a suitable secure deployment.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
