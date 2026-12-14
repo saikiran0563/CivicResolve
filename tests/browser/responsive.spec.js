@@ -28,7 +28,7 @@ for(const portal of portals){
       const req=route.request(),path=new URL(req.url()).pathname;
       const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET, POST, PATCH, OPTIONS','access-control-allow-headers':'content-type, authorization'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-      const data=path.endsWith('/auth/login')?{token:'layout-test-only',role:portal.role}:path.endsWith('/workers')?[]:[issue];
+      const data=path.endsWith('/auth/login')?{token:'layout-test-only',role:portal.role}:path.endsWith('/workers')?[]:path.endsWith('/notifications')?{items:[],unread:0,readThrough:null}:[issue];
       await route.fulfill({status:200,headers,json:data});
     });
     await page.setViewportSize({width:320,height:720});
