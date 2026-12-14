@@ -30,6 +30,14 @@ Register a citizen account in the citizen portal. Sign in to admin and worker po
 
 `docker compose down` stops services and preserves database data. Do not use `down -v` unless you intend to erase local data.
 
+## v0.2 — Administration improvements
+
+The administrator portal now includes search, category/status/priority filters, sorting, duplicate candidate labels, and dashboard analytics (resolution rate, average resolution time, open high-priority reports and category counts). All analytics are scoped to the latest 100 loaded reports, not historical database-wide totals.
+
+An optional Leaflet map shows report locations with status/priority colors. Enable it only for synthetic or appropriately consented data: the OpenStreetMap tile server receives map-view requests. Internet access is needed for the basemap. Review https://operations.osmfoundation.org/policies/tiles/ before any production deployment. The report list still works without the map.
+
+To update an existing setup, run `git pull origin main` and `docker compose up -d --build --no-deps admin`. Preserve your existing .env and database volume.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
