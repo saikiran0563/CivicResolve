@@ -1,4 +1,5 @@
-"""Transparent, deterministic triage. No trained AI model is used."""
+"""Hybrid trained text categorization and transparent rule-based triage."""
+from classifier import classify
 from math import radians, sin, cos, asin, sqrt
 import re
 
@@ -33,7 +34,8 @@ def similarity(a,b):
 
 def analyze(title, description, latitude, longitude, candidates):
     text = title + " " + description
-    kind = category(text)
+    classification = classify(text, category(text))
+    kind = classification['category']
     priority = min(5, 2 + 2*bool(words(text) & URGENT))
     duplicates = []
     for item in candidates:
@@ -43,4 +45,4 @@ def analyze(title, description, latitude, longitude, candidates):
             duplicates.append(item["id"])
     if duplicates:
         priority = min(5, priority+1)
-    return {"category":kind,"priority":priority,"duplicate_ids":duplicates}
+    return {**classification,"priority":priority,"duplicate_ids":duplicates}
