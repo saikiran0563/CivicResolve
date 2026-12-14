@@ -95,6 +95,23 @@ node --env-file=.env scripts/smoke.mjs
 
 See [model notes](docs/MODEL.md). No real-world accuracy, calibration, multilingual reliability or production readiness is established.
 
+## v0.5–0.6 — Geographic hotspots and multilingual controls
+
+Administrators can see clusters of at least three open reports with geographic links of up to 150 metres. The Python service uses Haversine distance and connected components, and returns cluster extent, category breakdown and high-priority counts. Analysis is limited to the latest 100 open reports. Nearby reports can chain together; a cluster can extend beyond 150 metres and may include duplicate submissions. These are report concentrations, not confirmed unique incidents. Purple map circles show approximate cluster extent, not municipal boundaries.
+
+All three portals include an English/Telugu/Hindi language selector with locally saved preference. Core navigation, authentication, forms, status labels, categories, actions and notification labels are translated. Some explanatory text, API errors, report content and history remain in their original language. The classifier is English-only; interface language does not translate submitted reports.
+
+Update all five application services together, preserving the database:
+
+```sh
+git pull origin main
+docker compose --parallel 1 build intelligence backend citizen admin worker
+docker compose up -d --no-deps intelligence backend citizen admin worker
+docker compose exec intelligence python -m unittest -v
+docker compose exec backend npm test
+node --env-file=.env scripts/smoke.mjs
+```
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
