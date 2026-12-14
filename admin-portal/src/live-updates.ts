@@ -1,13 +1,15 @@
 import {Component,Input,Output,EventEmitter,OnChanges,OnDestroy,NgZone,inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {LanguageService} from './language';
 import {io,Socket} from 'socket.io-client';
 interface Notice {_id:string;title:string;status:string;at:string;read:boolean}
 interface NoticeData {items:Notice[];unread:number;readThrough:string|null}
 @Component({
  selector:'live-updates',standalone:true,imports:[CommonModule],
- template:`<section class="live-panel"><div class="section-head"><h3>Notifications <span *ngIf="data.unread" class="live-count">{{data.unread}} unread</span></h3><span class="live-state" [attr.data-live]="connection==='Live'" role="status">{{connection}}</span></div><p class="muted">Recent activity on reports you can access. Updates arrive while this portal is open.</p><p class="error" role="alert" *ngIf="error">{{error}}</p><details><summary>View activity ({{data.items.length}})</summary><div class="actions"><button type="button" class="secondary" (click)="reload()">Reload notifications</button><button type="button" (click)="markRead()" [disabled]="saving||!data.unread">{{saving?'Saving…':'Mark all read'}}</button></div><ul class="live-list"><li *ngFor="let i of data.items"><strong>{{i.title}}</strong><span>{{i.status.replaceAll('_',' ')}} · {{i.at | date:'medium'}} {{i.read?'':' · New'}}</span></li></ul><p class="muted" *ngIf="!data.items.length">No recent activity.</p></details></section>`
+ template:`<section class="live-panel"><div class="section-head"><h3>{{t('Notifications')}} <span *ngIf="data.unread" class="live-count">{{data.unread}} {{t('unread')}}</span></h3><span class="live-state" [attr.data-live]="connection==='Live'" role="status">{{t(connection)}}</span></div><p class="muted">Recent activity on reports you can access. Updates arrive while this portal is open.</p><p class="error" role="alert" *ngIf="error">{{error}}</p><details><summary>{{t('View activity')}} ({{data.items.length}})</summary><div class="actions"><button type="button" class="secondary" (click)="reload()">{{t('Reload notifications')}}</button><button type="button" (click)="markRead()" [disabled]="saving||!data.unread">{{t(saving?'Saving…':'Mark all read')}}</button></div><ul class="live-list"><li *ngFor="let i of data.items"><strong>{{i.title}}</strong><span>{{t(i.status)}} · {{i.at | date:'medium'}} {{i.read?'':' · '+t('New')}}</span></li></ul><p class="muted" *ngIf="!data.items.length">{{t('No recent activity.')}}</p></details></section>`
 })
 export class LiveUpdates implements OnChanges,OnDestroy{
+ private language=inject(LanguageService);t(key:string){return this.language.t(key);}
  @Input() token='';@Output() changed=new EventEmitter<void>();
  data:NoticeData={items:[],unread:0,readThrough:null};connection='Connecting';error='';saving=false;
  private socket?:Socket;private zone=inject(NgZone);private sequence=0;private destroyed=false;
