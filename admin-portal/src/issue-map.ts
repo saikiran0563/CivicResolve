@@ -13,6 +13,7 @@ export interface MapIssue {
 })
 export class IssueMap implements AfterViewInit,OnChanges,OnDestroy {
   @Input() issues:MapIssue[]=[];
+  @Input() hotspots:{latitude:number;longitude:number;count:number;high_priority:number;radius_m:number}[]=[];
   @ViewChild('canvas',{static:true}) canvas!:ElementRef<HTMLDivElement>;
   private map?:L.Map;
   private markers?:L.LayerGroup;
@@ -42,6 +43,11 @@ export class IssueMap implements AfterViewInit,OnChanges,OnDestroy {
       const detail=document.createElement('p');detail.textContent=i.category+' · '+i.status.replaceAll('_',' ')+' · priority '+i.priority+'/5';
       content.append(title,detail);
       L.circleMarker(point,{radius:9,color,fillColor:color,fillOpacity:0.8,weight:2}).bindPopup(content).addTo(this.markers);
+    }
+    for(const h of this.hotspots){
+      const center:L.LatLngTuple=[h.latitude,h.longitude];points.push(center);
+      const info=document.createElement('div');info.textContent=h.count+' open reports · '+h.high_priority+' high priority';
+      L.circle(center,{radius:Math.max(35,h.radius_m),color:'#7c3aed',weight:2,fillOpacity:.12}).bindPopup(info).addTo(this.markers);
     }
     if(points.length)this.map.fitBounds(L.latLngBounds(points),{padding:[28,28],maxZoom:16});
   }
