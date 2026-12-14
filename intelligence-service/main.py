@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from engine import analyze
+from classifier import MODEL_VERSION, MIN_SCORE, MODEL
 
-app=FastAPI(title="CivicResolve Intelligence",version="0.1.0")
+app=FastAPI(title="CivicResolve Intelligence",version="0.4.0")
 
 class Candidate(BaseModel):
     id: str
@@ -22,6 +23,10 @@ class Report(BaseModel):
 @app.get("/health")
 def health():
     return {"status":"ok"}
+
+@app.get("/model")
+def model_info():
+    return {"version":MODEL_VERSION,"algorithm":"multinomial naive Bayes","classes":sorted(MODEL.counts),"score_threshold":MIN_SCORE,"training_data":"synthetic English examples","calibrated":False}
 
 @app.post("/analyze")
 def analyze_report(report: Report):
