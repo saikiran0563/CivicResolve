@@ -45,4 +45,6 @@ React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal a
 `docker compose run --rm intelligence python -m unittest -v`
 `docker compose run --rm backend npm test`
 
-See docs/API.md for routes and access rules.
+With the local stack running, execute `node --env-file=.env scripts/smoke.mjs` from the repository root (Node 22). This creates synthetic test accounts and reports; use a disposable local database. The script checks the citizen-to-admin-to-worker workflow and authorization.
+
+See docs/API.md for routes and access rules. CI is configured for Python and Node unit tests and frontend builds; full runtime integration must be verified separately.
