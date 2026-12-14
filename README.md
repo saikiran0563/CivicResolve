@@ -14,7 +14,7 @@ cd CivicResolve
 Copy-Item .env.example .env
 ```
 
-On macOS/Linux use `cp .env.example .env` instead. Edit .env: choose unique strong passwords, a random JWT secret (32+ characters), and a MongoDB password using URL-safe letters/numbers. Then:
+On macOS/Linux use `cp .env.example .env` instead. Edit .env: choose unique strong passwords, a random JWT secret (32+ characters), and a strong MongoDB password. Mongo credentials are passed separately from the connection URI. For literal special characters such as dollar signs or hashes in Compose .env values, use single quotes. Keep the original initialized database password when updating the project. Then:
 
 ```sh
 docker compose up --build
@@ -29,6 +29,9 @@ docker compose up --build
 Register a citizen account in the citizen portal. Sign in to admin and worker portals using the bootstrap accounts in .env. Report a complaint, assign it to a worker, update its status from the worker portal, and review the update from the citizen portal.
 
 `docker compose down` stops services and preserves database data. Do not use `down -v` unless you intend to erase local data.
+
+## Troubleshooting
+If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
 ## Architecture
 React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal and Ionic React worker portal use the same API. Python/FastAPI provides keyword categorization, distance and text similarity, and rule-based urgency suggestions.
