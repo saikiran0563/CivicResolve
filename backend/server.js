@@ -84,6 +84,15 @@ app.patch('/api/notifications/read',async(req,res)=>{
  res.json({ok:true});
 });
 app.get('/api/workers',roles('admin'),async(req,res)=>res.json(await User.find({role:'worker'}).select('email').lean()));
+app.get('/api/hotspots',roles('admin'),async(req,res)=>{
+ const issues=await Issue.find({status:{$ne:'resolved'}}).sort({createdAt:-1,_id:-1}).limit(100).select('location category priority').lean();
+ const points=issues.map(i=>({id:String(i._id),latitude:i.location.coordinates[1],longitude:i.location.coordinates[0],category:i.category,priority:i.priority}));
+ try{
+  const response=await fetch(INTELLIGENCE_URL+'/hotspots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({points}),signal:AbortSignal.timeout(5000)});
+  if(!response.ok)throw Error('Hotspot service unavailable');
+  res.json(await response.json());
+ }catch{return err(res,503,'Hotspot analysis unavailable');}
+});
 app.get('/api/issues',async(req,res)=>{
  const filter=req.user.role==='admin'?{}:req.user.role==='worker'?{worker:req.user._id}:{owner:req.user._id};
  const issues=await Issue.find(filter).sort({createdAt:-1}).limit(100).lean();
