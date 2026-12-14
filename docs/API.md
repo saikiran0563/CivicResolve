@@ -38,3 +38,7 @@ Use managed secrets, TLS, least-privilege database accounts, secure image proces
 ## Classification metadata (v0.4)
 
 Python `GET /model` provides the algorithm, version, class list, threshold and training data description. `POST /analyze` additionally returns `classification_source`, `model_category`, `model_score`, and `model_version`. Node stores and returns these as `classificationSource`, `modelCategory`, `modelScore`, and `modelVersion` for new reports. Fields are optional for legacy reports. The model score is uncalibrated; the selected category can differ from the model suggestion because of rule fallback.
+
+## Geographic hotspots (v0.5)
+
+`GET /api/hotspots` is administrator-only. Returns `{clusters,sample_count,link_radius_m,minimum_reports}` from the latest 100 open reports. Each cluster contains latitude/longitude centroid, count, high_priority, categories, radius_m and issue_ids. Python `POST /hotspots` accepts up to 100 validated points. Connected components use links up to 150 m, minimum 3 reports; radius may exceed 150 m. Resolved reports excluded by Node query. No deduplication or street-boundary inference.
