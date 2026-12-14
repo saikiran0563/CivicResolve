@@ -1,0 +1,41 @@
+services:
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: civic
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+    volumes:
+      - civic-data:/data/db
+  intelligence:
+    build: ./intelligence-service
+    ports:
+      - "127.0.0.1:8000:8000"
+  backend:
+    build: ./backend
+    environment:
+      MONGO_URI: mongodb://civic:${MONGO_PASSWORD}@mongo:27017/civicresolve?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      WORKER_EMAIL: ${WORKER_EMAIL}
+      WORKER_PASSWORD: ${WORKER_PASSWORD}
+      INTELLIGENCE_URL: http://intelligence:8000
+    depends_on:
+      - mongo
+      - intelligence
+    ports:
+      - "127.0.0.1:3000:3000"
+  citizen:
+    build: ./citizen-portal
+    ports:
+      - "127.0.0.1:5173:5173"
+  admin:
+    build: ./admin-portal
+    ports:
+      - "127.0.0.1:4200:4200"
+  worker:
+    build: ./mobile-app
+    ports:
+      - "127.0.0.1:5174:5174"
+volumes:
+  civic-data:
