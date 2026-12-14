@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {io} from 'socket.io-client';
 
-export function LiveUpdates({token,api,onChange}){
+export function LiveUpdates({token,api,onChange,t}){
  const [connection,setConnection]=useState('Connecting'),[data,setData]=useState({items:[],unread:0,readThrough:null}),[error,setError]=useState(''),[saving,setSaving]=useState(false);
  const changeRef=useRef(onChange),reloadRef=useRef(null);
  changeRef.current=onChange;
@@ -38,5 +38,5 @@ export function LiveUpdates({token,api,onChange}){
    await reloadRef.current?.();
   }catch(e){setError(e.message);}finally{setSaving(false);}
  }
- return <section className="live-panel"><div className="section-head"><h3>Notifications {data.unread>0&&<span className="live-count">{data.unread} unread</span>}</h3><span className="live-state" data-live={connection==='Live'} role="status">{connection}</span></div><p className="muted">Recent activity on reports you can access. Updates arrive while this portal is open.</p>{error&&<p className="error" role="alert">{error}</p>}<details><summary>View activity ({data.items.length})</summary><div className="actions"><button type="button" className="secondary" onClick={()=>reloadRef.current?.()}>Reload notifications</button><button type="button" disabled={saving||!data.unread} onClick={markRead}>{saving?'Saving…':'Mark all read'}</button></div><ul className="live-list">{data.items.map(i=><li key={i._id}><strong>{i.title}</strong><span>{i.status.replaceAll('_',' ')} · {new Date(i.at).toLocaleString()} {i.read?'':' · New'}</span></li>)}</ul>{!data.items.length&&<p className="muted">No recent activity.</p>}</details></section>;
+ return <section className="live-panel"><div className="section-head"><h3>{t('Notifications')} {data.unread>0&&<span className="live-count">{data.unread} {t('unread')}</span>}</h3><span className="live-state" data-live={connection==='Live'} role="status">{t(connection)}</span></div><p className="muted">Recent activity on reports you can access. Updates arrive while this portal is open.</p>{error&&<p className="error" role="alert">{error}</p>}<details><summary>{t('View activity')} ({data.items.length})</summary><div className="actions"><button type="button" className="secondary" onClick={()=>reloadRef.current?.()}>{t("Reload notifications")}</button><button type="button" disabled={saving||!data.unread} onClick={markRead}>{t(saving?'Saving…':'Mark all read')}</button></div><ul className="live-list">{data.items.map(i=><li key={i._id}><strong>{i.title}</strong><span>{t(i.status)} · {new Date(i.at).toLocaleString()} {i.read?'':' · '+t('New')}</span></li>)}</ul>{!data.items.length&&<p className="muted">{t("No recent activity.")}</p>}</details></section>;
 }
