@@ -13,7 +13,9 @@ services:
   backend:
     build: ./backend
     environment:
-      MONGO_URI: mongodb://civic:${MONGO_PASSWORD}@mongo:27017/civicresolve?authSource=admin
+      MONGO_URI: mongodb://mongo:27017/civicresolve?authSource=admin
+      MONGO_USER: civic
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
