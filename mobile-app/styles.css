@@ -21,3 +21,15 @@ ion-content{--background:var(--bg);--color:var(--ink)}ion-toolbar{--background:#
 @media(min-width:1280px){.report-grid.admin-reports{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){header{gap:8px}header nav{width:100%;gap:4px}header nav a{padding:6px 8px;font-size:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats section{padding:13px}.actions>*{flex:1 1 auto}.brand-mark{width:36px;height:36px}.page-intro{margin-bottom:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Native action buttons keep identical dimensions in Ionic iOS and Material modes. */
+.worker-button{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:0;max-width:100%;height:auto;padding:12px 18px;border:1px solid transparent;border-radius:10px;font:inherit;font-size:15px;font-weight:700;line-height:1.4;text-align:center;white-space:normal;background:var(--primary);color:#fff;box-shadow:none;touch-action:manipulation}
+.worker-button.secondary{background:#fff;color:var(--primary-dark);border-color:#8cb6ab}
+.worker-button.secondary:hover:not(:disabled){background:var(--soft);color:var(--primary-dark)}
+.worker-button:disabled{opacity:.65;cursor:not-allowed}
+.worker-button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.worker-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.worker-actions .worker-button{width:100%;margin:0;min-width:112px}
+.worker-button.form-submit{width:100%;margin:16px 0 12px}
+@media(max-width:639px){.worker-actions{width:100%}.worker-actions .worker-button{min-width:0}}
+@media(max-width:280px){.worker-actions{grid-template-columns:minmax(0,1fr)}}
