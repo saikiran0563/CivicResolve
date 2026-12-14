@@ -68,16 +68,43 @@ Open the three portals in separate tabs and sign in. Submit a synthetic issue, a
 
 Notifications show the most recent 50 authorized issue-history entries (including existing history). The unread count covers that window. Mark all read advances a per-user timestamp; events with the same timestamp share read status. No external email, operating-system push alerts or offline delivery are implemented. Single backend instance only; production scaling needs a shared adapter and appropriate deployment configuration.
 
+## v0.4 — Unified portals and hybrid machine learning
+
+The citizen and admin pages now use the worker portal's compact title bar, paired Refresh/Sign out actions, full-width form buttons and responsive navigation. Role-specific features remain intact.
+
+The intelligence service trains a small supervised multinomial Naive Bayes text classifier at startup, using 72 bundled synthetic English examples across six categories. Unigram and bigram features, Laplace smoothing and log probabilities are implemented in Python using the standard library. No external AI service, model downloads or new Python dependencies are required. A score threshold of 0.65 and keyword agreement guard control when the trained model is used; weak or conflicting predictions fall back to the existing rules. Urgency and duplicate detection remain rule-based.
+
+New complaints store the category source, model prediction, uncalibrated model score and model version. Older complaints do not require migration. The administrator can inspect the classification metadata. The score is not a validated probability of correctness.
+
+To update from any earlier version (keep .env and MongoDB volume):
+
+```sh
+git pull origin main
+docker compose --parallel 1 build intelligence backend citizen admin worker
+docker compose up -d --no-deps intelligence backend citizen admin worker
+```
+
+Verify the service and evaluate the classifier on a separate 12-example synthetic holdout:
+
+```sh
+docker compose exec intelligence python -m unittest -v
+docker compose exec intelligence python evaluate.py
+docker compose exec backend npm test
+node --env-file=.env scripts/smoke.mjs
+```
+
+See [model notes](docs/MODEL.md). No real-world accuracy, calibration, multilingual reliability or production readiness is established.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
 ## Architecture
-React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal and Ionic React worker portal use the same API. Python/FastAPI provides keyword categorization, distance and text similarity, and rule-based urgency suggestions.
+React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal and Ionic React worker portal use the same API. Python/FastAPI provides hybrid trained text categorization, distance and text similarity, and rule-based urgency suggestions.
 
 ## Scope and limitations
-- Authentication, role-based access, private citizen complaints, assignment, status history, photo evidence, coordinates, rule-based classification and duplicate suggestions.
+- Authentication, role-based access, private citizen complaints, assignment, status history, photo evidence, coordinates, hybrid classification and rule-based duplicate suggestions.
 - Duplicate candidates require human review; no automatic merging. Priority is advisory, not emergency dispatch.
-- Local development only: no government integration, live cloud deployment, trained ML model, production security audit, native mobile packaging, or operating-system push notifications.
+- Local development only: no government integration, live cloud deployment, real-world ML validation, production security audit, native mobile packaging, or operating-system push notifications.
 - Bootstrap accounts are created on the first startup; changing .env does not reset existing account passwords.
 - Use synthetic test data. Do not publish real names, coordinates, or photos. The local photo limit is 1 MB.
 - Dependencies are pinned at major/minor ranges for a starter project; generate and commit lockfiles after installing and testing.
