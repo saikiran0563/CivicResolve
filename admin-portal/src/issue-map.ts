@@ -9,23 +9,25 @@ export interface MapIssue {
   selector:'issue-map',
   standalone:true,
   template:'<div #canvas class="map" aria-label="Map of reported community issues"></div>',
-  styles:['.map{height:360px;width:100%;border-radius:12px;background:#e1ebe7}']
+  styles:['.map{height:clamp(250px,48vh,440px);width:100%;border-radius:12px;background:#e1ebe7}']
 })
 export class IssueMap implements AfterViewInit,OnChanges,OnDestroy {
   @Input() issues:MapIssue[]=[];
   @ViewChild('canvas',{static:true}) canvas!:ElementRef<HTMLDivElement>;
   private map?:L.Map;
   private markers?:L.LayerGroup;
+  private observer?:ResizeObserver;
   ngAfterViewInit(){
     this.map=L.map(this.canvas.nativeElement,{scrollWheelZoom:false}).setView([0,0],2);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
       maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(this.map);
     this.markers=L.layerGroup().addTo(this.map);
+    if(typeof ResizeObserver!=='undefined'){this.observer=new ResizeObserver(()=>this.map?.invalidateSize({pan:false}));this.observer.observe(this.canvas.nativeElement);}
     this.render();
   }
   ngOnChanges(){this.render();}
-  ngOnDestroy(){this.map?.remove();}
+  ngOnDestroy(){this.observer?.disconnect();this.map?.remove();}
   private render(){
     if(!this.map||!this.markers)return;
     this.markers.clearLayers();
