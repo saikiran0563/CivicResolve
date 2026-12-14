@@ -43,7 +43,7 @@ const issueSchema=new mongoose.Schema({
  worker:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null,index:true},
  title:String,description:String,photo:String,
  location:{type:{type:String,enum:['Point'],default:'Point'},coordinates:{type:[Number],required:true}},
- category:String,priority:Number,duplicateIds:[mongoose.Schema.Types.ObjectId],
+ category:String,priority:Number,classificationSource:{type:String,enum:['ml','rules']},modelCategory:String,modelScore:{type:Number,min:0,max:1},modelVersion:String,duplicateIds:[mongoose.Schema.Types.ObjectId],
  status:{type:String,enum:['reported','assigned','in_progress','resolved'],default:'reported',index:true},
  history:[{status:String,note:String,photo:String,at:Date}]
 },{timestamps:true});
@@ -98,9 +98,9 @@ app.post('/api/issues',roles('citizen'),async(req,res)=>{
  const response=await fetch(INTELLIGENCE_URL+'/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:data.title,description:data.description,latitude,longitude,candidates:nearby.map(i=>({id:String(i._id),title:i.title,description:i.description,latitude:i.location.coordinates[1],longitude:i.location.coordinates[0],category:i.category}))}),signal:AbortSignal.timeout(5000)});
  if(!response.ok)throw Error('analysis unavailable');analysis=await response.json();
  }catch{return err(res,503,'Analysis service unavailable; please retry. No report was saved.');}
- const issue=await Issue.create({...rest,owner:req.user._id,location:{type:'Point',coordinates:[longitude,latitude]},category:analysis.category,priority:analysis.priority,duplicateIds:analysis.duplicate_ids,history:[{status:'reported',note:'Report submitted',at:new Date()}]});
+ const issue=await Issue.create({...rest,owner:req.user._id,location:{type:'Point',coordinates:[longitude,latitude]},category:analysis.category,priority:analysis.priority,classificationSource:analysis.classification_source,modelCategory:analysis.model_category,modelScore:analysis.model_score,modelVersion:analysis.model_version,duplicateIds:analysis.duplicate_ids,history:[{status:'reported',note:'Report submitted',at:new Date()}]});
  emitIssueChanged(io,issue);
- res.status(201).json({id:issue._id,category:issue.category,priority:issue.priority,duplicateCount:issue.duplicateIds.length});
+ res.status(201).json({id:issue._id,category:issue.category,priority:issue.priority,classificationSource:issue.classificationSource,modelCategory:issue.modelCategory,modelScore:issue.modelScore,modelVersion:issue.modelVersion,duplicateCount:issue.duplicateIds.length});
 });
 app.patch('/api/issues/:id/assign',roles('admin'),async(req,res)=>{
  if(!isObjectId(req.params.id)||!isObjectId(req.body?.workerId))return err(res,400,'Invalid ID');
