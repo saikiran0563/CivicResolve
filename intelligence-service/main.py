@@ -1,9 +1,10 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from engine import analyze
+from hotspots import clusters
 from classifier import MODEL_VERSION, MIN_SCORE, MODEL
 
-app=FastAPI(title="CivicResolve Intelligence",version="0.4.0")
+app=FastAPI(title="CivicResolve Intelligence",version="0.6.0")
 
 class Candidate(BaseModel):
     id: str
@@ -31,3 +32,17 @@ def model_info():
 @app.post("/analyze")
 def analyze_report(report: Report):
     return analyze(report.title,report.description,report.latitude,report.longitude,[c.model_dump() for c in report.candidates])
+
+class HotspotPoint(BaseModel):
+    id: str = Field(max_length=64)
+    latitude: float = Field(ge=-90,le=90)
+    longitude: float = Field(ge=-180,le=180)
+    category: str = Field(max_length=64)
+    priority: int = Field(ge=1,le=5)
+
+class HotspotInput(BaseModel):
+    points: list[HotspotPoint] = Field(max_length=100)
+
+@app.post("/hotspots")
+def hotspot_report(data: HotspotInput):
+    return {"clusters":clusters([p.model_dump() for p in data.points]),"sample_count":len(data.points),"link_radius_m":150,"minimum_reports":3}
