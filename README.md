@@ -1,0 +1,48 @@
+# CivicResolve
+
+Report. Track. Resolve.
+
+A community maintenance MVP for campuses and residential communities. Not an official municipal service or emergency reporting system.
+
+## Quick start (Windows / macOS / Linux)
+
+Install Docker Desktop with Compose, Git, and a modern browser.
+
+```powershell
+git clone https://github.com/saikiran0563/CivicResolve.git
+cd CivicResolve
+Copy-Item .env.example .env
+```
+
+On macOS/Linux use `cp .env.example .env` instead. Edit .env: choose unique strong passwords, a random JWT secret (32+ characters), and a MongoDB password using URL-safe letters/numbers. Then:
+
+```sh
+docker compose up --build
+```
+
+- Citizen portal: http://localhost:5173
+- Admin portal: http://localhost:4200
+- Field worker mobile-friendly Ionic web app: http://localhost:5174
+- Backend health: http://localhost:3000/health
+- Python API docs: http://localhost:8000/docs
+
+Register a citizen account in the citizen portal. Sign in to admin and worker portals using the bootstrap accounts in .env. Report a complaint, assign it to a worker, update its status from the worker portal, and review the update from the citizen portal.
+
+`docker compose down` stops services and preserves database data. Do not use `down -v` unless you intend to erase local data.
+
+## Architecture
+React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal and Ionic React worker portal use the same API. Python/FastAPI provides keyword categorization, distance and text similarity, and rule-based urgency suggestions.
+
+## Scope and limitations
+- Authentication, role-based access, private citizen complaints, assignment, status history, photo evidence, coordinates, rule-based classification and duplicate suggestions.
+- Duplicate candidates require human review; no automatic merging. Priority is advisory, not emergency dispatch.
+- Local development only: no government integration, live cloud deployment, trained ML model, production security audit, native mobile packaging, or real-time push notifications.
+- Bootstrap accounts are created on the first startup; changing .env does not reset existing account passwords.
+- Use synthetic test data. Do not publish real names, coordinates, or photos. The local photo limit is 1 MB.
+- Dependencies are pinned at major/minor ranges for a starter project; generate and commit lockfiles after installing and testing.
+
+## Tests
+`docker compose run --rm intelligence python -m unittest -v`
+`docker compose run --rm backend npm test`
+
+See docs/API.md for routes and access rules.
