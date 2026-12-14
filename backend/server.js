@@ -1,4 +1,7 @@
 import express from 'express';
+import {createServer} from 'node:http';
+import {Server} from 'socket.io';
+import {userRoom,ADMIN_ROOM,emitIssueChanged,notificationPipeline} from './realtime.js';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -11,10 +14,30 @@ const {MONGO_URI,MONGO_USER,MONGO_PASSWORD,JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD
 if(!MONGO_URI||!MONGO_USER||!MONGO_PASSWORD||!JWT_SECRET||JWT_SECRET.length<32||JWT_SECRET.startsWith('replace-'))throw Error('Set Mongo connection credentials and a unique JWT secret of at least 32 characters');
 const app=express();
 app.use(helmet());
-app.use(cors({origin:['http://localhost:5173','http://localhost:4200','http://localhost:5174','http://127.0.0.1:5173','http://127.0.0.1:4200','http://127.0.0.1:5174']}));
+const origins=['http://localhost:5173','http://localhost:4200','http://localhost:5174','http://127.0.0.1:5173','http://127.0.0.1:4200','http://127.0.0.1:5174'];
+app.use(cors({origin:origins}));
+const server=createServer(app);
+const io=new Server(server,{cors:{origin:origins},allowRequest:(req,cb)=>cb(null,!req.headers.origin||origins.includes(req.headers.origin)),maxHttpBufferSize:16384,serveClient:false});
 app.use(express.json({limit:'2mb'}));
 const authLimit=rateLimit({windowMs:15*60*1000,limit:60,standardHeaders:true,legacyHeaders:false});
-const User=mongoose.model('User',new mongoose.Schema({email:{type:String,required:true,unique:true},passwordHash:{type:String,required:true,select:false},role:{type:String,enum:['citizen','admin','worker'],required:true}},{timestamps:true}));
+const User=mongoose.model('User',new mongoose.Schema({email:{type:String,required:true,unique:true},passwordHash:{type:String,required:true,select:false},role:{type:String,enum:['citizen','admin','worker'],required:true},notificationsReadAt:{type:Date,default:()=>new Date(0)}},{timestamps:true}));
+io.use(async(socket,next)=>{
+ try{
+  const raw=socket.handshake.auth?.token;
+  if(typeof raw!=='string'||raw.length>4096)throw Error('Invalid token');
+  const payload=jwt.verify(raw,JWT_SECRET,{algorithms:['HS256'],issuer:'civicresolve'});
+  const user=await User.findById(payload.sub).select('role');
+  if(!user||!Number.isFinite(payload.exp))throw Error('Invalid account');
+  socket.data.userId=String(user._id);socket.data.role=user.role;socket.data.exp=payload.exp;
+  next();
+ }catch{next(new Error('Unauthorized'));}
+});
+io.on('connection',socket=>{
+ socket.join(userRoom(socket.data.userId));
+ if(socket.data.role==='admin')socket.join(ADMIN_ROOM);
+ const expires=setTimeout(()=>socket.disconnect(true),Math.max(0,socket.data.exp*1000-Date.now()));
+ socket.on('disconnect',()=>clearTimeout(expires));
+});
 const issueSchema=new mongoose.Schema({
  owner:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true,index:true},
  worker:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null,index:true},
@@ -45,6 +68,21 @@ app.post('/api/auth/login',authLimit,async(req,res)=>{
  res.json({token:token(user),role:user.role});
 });
 app.use('/api',authenticate);
+app.get('/api/notifications',async(req,res)=>{
+ const items=await Issue.aggregate(notificationPipeline(req.user));
+ const readAt=req.user.notificationsReadAt||new Date(0);
+ const notifications=items.map(i=>({...i,read:i.at<=readAt}));
+ res.json({items:notifications,unread:notifications.filter(i=>!i.read).length,readThrough:items[0]?.at||null});
+});
+app.patch('/api/notifications/read',async(req,res)=>{
+ const raw=req.body?.through;
+ if(typeof raw!=='string'||raw.length>40)return err(res,400,'Invalid read timestamp');
+ const through=new Date(raw);
+ if(!Number.isFinite(through.getTime())||through.getTime()>Date.now())return err(res,400,'Invalid read timestamp');
+ await User.updateOne({_id:req.user._id},{$max:{notificationsReadAt:through}});
+ io.to(userRoom(req.user._id)).emit('notifications:changed');
+ res.json({ok:true});
+});
 app.get('/api/workers',roles('admin'),async(req,res)=>res.json(await User.find({role:'worker'}).select('email').lean()));
 app.get('/api/issues',async(req,res)=>{
  const filter=req.user.role==='admin'?{}:req.user.role==='worker'?{worker:req.user._id}:{owner:req.user._id};
@@ -61,6 +99,7 @@ app.post('/api/issues',roles('citizen'),async(req,res)=>{
  if(!response.ok)throw Error('analysis unavailable');analysis=await response.json();
  }catch{return err(res,503,'Analysis service unavailable; please retry. No report was saved.');}
  const issue=await Issue.create({...rest,owner:req.user._id,location:{type:'Point',coordinates:[longitude,latitude]},category:analysis.category,priority:analysis.priority,duplicateIds:analysis.duplicate_ids,history:[{status:'reported',note:'Report submitted',at:new Date()}]});
+ emitIssueChanged(io,issue);
  res.status(201).json({id:issue._id,category:issue.category,priority:issue.priority,duplicateCount:issue.duplicateIds.length});
 });
 app.patch('/api/issues/:id/assign',roles('admin'),async(req,res)=>{
@@ -68,6 +107,7 @@ app.patch('/api/issues/:id/assign',roles('admin'),async(req,res)=>{
  const worker=await User.findOne({_id:req.body.workerId,role:'worker'});if(!worker)return err(res,400,'Worker not found');
  const issue=await Issue.findOneAndUpdate({_id:req.params.id,status:'reported'},{$set:{worker:worker._id,status:'assigned'},$push:{history:{status:'assigned',note:'Assigned to maintenance worker',at:new Date()}}},{new:true});
  if(!issue)return err(res,409,'Issue missing or already assigned');
+ emitIssueChanged(io,issue);
  res.json({id:issue._id,status:issue.status});
 });
 app.patch('/api/issues/:id/status',roles('worker'),async(req,res)=>{
@@ -78,6 +118,7 @@ app.patch('/api/issues/:id/status',roles('worker'),async(req,res)=>{
  if(!allowedTransition(issue.status,data.status))return err(res,409,'Invalid status transition');
  const updated=await Issue.findOneAndUpdate({_id:issue._id,worker:req.user._id,status:issue.status},{$set:{status:data.status},$push:{history:{...data,at:new Date()}}},{new:true});
  if(!updated)return err(res,409,'Issue changed; reload and try again');
+ emitIssueChanged(io,updated);
  res.json({id:updated._id,status:updated.status});
 });
 app.use((req,res)=>err(res,404,'Not found'));
@@ -93,6 +134,6 @@ async function start(){
  for(let attempt=0;attempt<30;attempt++){try{await mongoose.connect(MONGO_URI,{user:MONGO_USER,pass:MONGO_PASSWORD,serverSelectionTimeoutMS:3000});break;}catch(e){if(attempt===29)throw e;await new Promise(r=>setTimeout(r,2000));}}
  await User.init();await Issue.init();
  await bootstrap(ADMIN_EMAIL,ADMIN_PASSWORD,'admin');await bootstrap(WORKER_EMAIL,WORKER_PASSWORD,'worker');
- app.listen(3000,'0.0.0.0',()=>console.log('CivicResolve API listening on 3000'));
+ server.listen(3000,'0.0.0.0',()=>console.log('CivicResolve API listening on 3000'));
 }
 start().catch(e=>{console.error(e.message);process.exit(1);});
