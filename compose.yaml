@@ -8,10 +8,14 @@ services:
       - civic-data:/data/db
   intelligence:
     build: ./intelligence-service
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8000:8000"
   backend:
     build: ./backend
+    security_opt:
+      - no-new-privileges:true
     environment:
       MONGO_URI: mongodb://mongo:27017/civicresolve?authSource=admin
       MONGO_USER: civic
@@ -22,6 +26,7 @@ services:
       WORKER_EMAIL: ${WORKER_EMAIL}
       WORKER_PASSWORD: ${WORKER_PASSWORD}
       INTELLIGENCE_URL: http://intelligence:8000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
     depends_on:
       - mongo
       - intelligence
