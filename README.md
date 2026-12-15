@@ -112,6 +112,24 @@ docker compose exec backend npm test
 node --env-file=.env scripts/smoke.mjs
 ```
 
+## v0.7–0.8 — Android preparation, security and performance
+
+The worker app includes Capacitor 8 configuration and an Android preparation script. See [Android setup](docs/ANDROID.md). The native project and APK must be generated with the Android SDK; a deployed HTTPS API is required for a working physical-device app. No APK is shipped yet.
+
+Backend hardening adds exact HTTPS origin configuration for deployed clients, no-store API responses, per-account write throttling (30/minute), bounded bearer token length and less detailed unexpected-error logging. Compound indexes support newest-first issue listings by owner/worker, with deterministic ordering. Backend and intelligence containers disallow privilege escalation. The citizen and worker Dockerfiles install dependencies as the non-root user rather than recursively changing ownership on each source rebuild.
+
+Update the affected services while preserving .env and the MongoDB volume:
+
+```sh
+git pull origin main
+docker compose --parallel 1 build backend citizen worker
+docker compose up -d --no-deps backend intelligence citizen worker
+docker compose exec backend npm test
+node --env-file=.env scripts/smoke.mjs
+```
+
+See [security notes](docs/SECURITY.md). This is local-development hardening, not a production security audit or measured performance benchmark.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
