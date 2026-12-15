@@ -13,3 +13,12 @@ coverage/
 # Browser test outputs
 playwright-report/
 test-results/
+
+# Android local configuration and signing material
+**/android/local.properties
+**/android/.gradle/
+**/android/**/build/
+*.jks
+*.keystore
+*.apk
+*.aab
