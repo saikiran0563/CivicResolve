@@ -130,6 +130,12 @@ node --env-file=.env scripts/smoke.mjs
 
 See [security notes](docs/SECURITY.md). This is local-development hardening, not a production security audit or measured performance benchmark.
 
+## v0.9 — AWS deployment preparation
+
+A separate deployment Compose configuration builds static React, Angular and Ionic bundles served by Caddy, with same-origin REST and Socket.IO routing. MongoDB and Python are isolated on an internal network; MongoDB uses a dedicated application account. Start with private SSH-tunnel mode (no public application ports), then enable HTTPS with a hostname you control if public access is needed.
+
+See [AWS deployment guide](docs/AWS.md). The deployment stack uses a separate database volume and .env.deploy; the existing development .env and database are unchanged. Cloud resources have not been provisioned or verified. AWS Free account plan credits and availability are account-dependent; check eligibility before launching.
+
 ## Troubleshooting
 If the backend cannot connect to MongoDB, pull the latest code and run `docker compose up -d --build --no-deps backend`. This recreates only the backend and preserves your MongoDB volume. Check `docker compose logs --tail=50 backend`. Do not delete volumes to troubleshoot credentials.
 
@@ -139,7 +145,7 @@ React citizen portal -> Node/Express REST API -> MongoDB. Angular admin portal a
 ## Scope and limitations
 - Authentication, role-based access, private citizen complaints, assignment, status history, photo evidence, coordinates, hybrid classification and rule-based duplicate suggestions.
 - Duplicate candidates require human review; no automatic merging. Priority is advisory, not emergency dispatch.
-- Local development only: no government integration, live cloud deployment, real-world ML validation, production security audit, native mobile packaging, or operating-system push notifications.
+- Local and cloud deployment configuration: no government integration, verified live cloud deployment, real-world ML validation, production security audit, native mobile packaging, or operating-system push notifications.
 - Bootstrap accounts are created on the first startup; changing .env does not reset existing account passwords.
 - Use synthetic test data. Do not publish real names, coordinates, or photos. The local photo limit is 1 MB.
 - Dependencies are pinned at major/minor ranges for a starter project; generate and commit lockfiles after installing and testing.
