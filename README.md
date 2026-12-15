@@ -81,7 +81,7 @@ docker compose exec backend npm test
 node --env-file=.env scripts/smoke.mjs
 ```
 
-CI runs Python/Node unit tests and frontend builds. The v0.6 local run passed 11 Python tests, 4 Node tests and the REST smoke test; subsequent configuration CI passed. Final full local, browser and real-time verification are tracked in [verification checklist](docs/VERIFICATION.md). Smoke tests create synthetic records.
+CI runs Python/Node unit tests and frontend builds. Final local automated verification (commit `c990baf`): 11 Python unit tests, 6 Node unit tests, REST and real-time smoke tests, and 9 Playwright layout tests passed. The browser tests use mocked API data. Manual verification and screenshots remain tracked in the [verification checklist](docs/VERIFICATION.md). Smoke tests create synthetic records.
 
 ## Repository structure
 
