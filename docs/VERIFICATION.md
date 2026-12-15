@@ -1,10 +1,14 @@
 # Local release verification
 
-## Known evidence
+## Final automated verification — 2026-12-15
+
+User-supplied PowerShell output for commit `c990baf` records five application image builds and six running/started containers; 11 Python and 6 Node unit tests passed, REST smoke test passed, real-time smoke test passed, and all nine Playwright layout tests passed across Chromium, Firefox and WebKit (35.7 s). The browser suite uses mocked API data. Synthetic holdout evaluation: raw accuracy 11/12 (91.67%), hybrid accuracy 7/12 (58.33%), 3/12 raw scores above the threshold. The hybrid fallback underperforms the raw model on this small set; neither result establishes real-world accuracy. Manual workflow, persistence checks and actual screenshots remain pending.
+
+## Earlier evidence
 
 - v0.6 local run: all five application images built, 11 Python tests passed, four Node tests passed, and the REST workflow smoke test passed (reported terminal output).
 - CI run [49486926537](https://github.com/saikiran0563/CivicResolve/actions/runs/49486926537) passed for the AWS-configuration commit b959bdb. CI checks Python and Node unit tests and frontend builds, not full Docker integration.
-- Final local stack after v0.8/v0.9 changes, real Socket.IO integration, and cross-browser tests must be verified separately. No APK or AWS deployment is claimed.
+- The final local automated run above supersedes the earlier local verification status. No APK or AWS deployment is claimed.
 
 ## Final local run
 
@@ -40,9 +44,9 @@ The real-time smoke test creates synthetic accounts and reports. The browser sui
 ## Release checklist
 
 - [ ] All local services healthy and latest source built
-- [ ] Python and Node tests pass
-- [ ] REST and real-time smoke tests pass
-- [ ] Browser layout tests pass
+- [x] Python and Node tests pass
+- [x] REST and real-time smoke tests pass
+- [x] Browser layout tests pass
 - [ ] Manual role workflows and persistence verified
 - [ ] Actual screenshots captured with synthetic data
 - [ ] README and portfolio claims match evidence
