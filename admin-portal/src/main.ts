@@ -4,6 +4,7 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {IssueMap} from './issue-map';
 import {LiveUpdates} from './live-updates';
+import {API} from './api-config';
 import {LanguageService} from './language';
 
 interface History {status:string;note:string;at:string;photo?:string}
@@ -42,7 +43,7 @@ class App{
  get categories(){const counts=new Map<string,number>();for(const i of this.issues)counts.set(i.category,(counts.get(i.category)||0)+1);return Array.from(counts,([name,count])=>({name,count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));}
  duplicateLabel(id:string){const issue=this.issues.find(i=>i._id===id);return issue?issue.title+' ('+issue.status+') — '+id:id+' (outside loaded results)';}
  get visible(){const q=this.query.trim().toLowerCase();return this.issues.filter(i=>(this.filter==='all'||i.status===this.filter)&&(this.categoryFilter==='all'||i.category===this.categoryFilter)&&(this.priorityFilter==='all'||(this.priorityFilter==='high'?i.priority>=4:i.priority<4))&&(!q||(i.title+' '+i.description+' '+i._id).toLowerCase().includes(q))).sort((a,b)=>this.sort==='newest'?b.createdAt.localeCompare(a.createdAt):this.sort==='oldest'?a.createdAt.localeCompare(b.createdAt):b.priority-a.priority||a.createdAt.localeCompare(b.createdAt));}
- async api<T>(path:string,method='GET',body?:unknown):Promise<T>{const response=await fetch('http://localhost:3000/api'+path,{method,headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');return data as T;}
+ async api<T>(path:string,method='GET',body?:unknown):Promise<T>{const response=await fetch(API+path,{method,headers:{'Content-Type':'application/json',...(this.token?{Authorization:'Bearer '+this.token}:{})},...(body?{body:JSON.stringify(body)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Request failed');return data as T;}
  async login(){this.busy=true;this.error='';try{const d=await this.api<{role:string;token:string}>('/auth/login','POST',{email:this.email,password:this.password});if(d.role!=='admin')throw Error('Administrator account required');this.token=d.token;this.password='';await this.load();}catch(e){this.error=(e as Error).message;}finally{this.busy=false;}}
  async load(){this.error='';void this.loadHotspots();try{[this.issues,this.workers]=await Promise.all([this.api<Issue[]>('/issues'),this.api<Worker[]>('/workers')]);}catch(e){this.error=(e as Error).message;}}
  async assign(i:Issue){this.busy=true;this.error='';try{await this.api('/issues/'+i._id+'/assign','PATCH',{workerId:this.selected[i._id]});await this.load();}catch(e){this.error=(e as Error).message;}finally{this.busy=false;}}
