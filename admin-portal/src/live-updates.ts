@@ -1,6 +1,7 @@
 import {Component,Input,Output,EventEmitter,OnChanges,OnDestroy,NgZone,inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {LanguageService} from './language';
+import {API} from './api-config';
 import {io,Socket} from 'socket.io-client';
 interface Notice {_id:string;title:string;status:string;at:string;read:boolean}
 interface NoticeData {items:Notice[];unread:number;readThrough:string|null}
@@ -13,11 +14,11 @@ export class LiveUpdates implements OnChanges,OnDestroy{
  @Input() token='';@Output() changed=new EventEmitter<void>();
  data:NoticeData={items:[],unread:0,readThrough:null};connection='Connecting';error='';saving=false;
  private socket?:Socket;private zone=inject(NgZone);private sequence=0;private destroyed=false;
- private readonly api='http://localhost:3000/api';
+ private readonly api=API;
  ngOnChanges(){
   this.socket?.disconnect();this.sequence++;this.data={items:[],unread:0,readThrough:null};this.connection='Connecting';
   if(!this.token)return;
-  const socket=io(new URL(this.api).origin,{auth:{token:this.token},autoConnect:false});this.socket=socket;
+  const socket=io(new URL(this.api,window.location.origin).origin,{auth:{token:this.token},autoConnect:false});this.socket=socket;
   const changed=()=>this.zone.run(()=>{this.changed.emit();void this.reload();});
   socket.on('connect',()=>this.zone.run(()=>{this.connection='Live';changed();}));
   socket.on('disconnect',()=>this.zone.run(()=>{this.connection=socket.active?'Reconnecting':'Offline — sign in again';}));
