@@ -1,4 +1,5 @@
 import express from 'express';
+import {allowedOrigins,issueSort} from './security.js';
 import {createServer} from 'node:http';
 import {Server} from 'socket.io';
 import {userRoom,ADMIN_ROOM,emitIssueChanged,notificationPipeline} from './realtime.js';
@@ -14,7 +15,9 @@ const {MONGO_URI,MONGO_USER,MONGO_PASSWORD,JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD
 if(!MONGO_URI||!MONGO_USER||!MONGO_PASSWORD||!JWT_SECRET||JWT_SECRET.length<32||JWT_SECRET.startsWith('replace-'))throw Error('Set Mongo connection credentials and a unique JWT secret of at least 32 characters');
 const app=express();
 app.use(helmet());
-const origins=['http://localhost:5173','http://localhost:4200','http://localhost:5174','http://127.0.0.1:5173','http://127.0.0.1:4200','http://127.0.0.1:5174'];
+const origins=allowedOrigins(process.env.ALLOWED_ORIGINS);
+app.disable('x-powered-by');
+app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next();});
 app.use(cors({origin:origins}));
 const server=createServer(app);
 const io=new Server(server,{cors:{origin:origins},allowRequest:(req,cb)=>cb(null,!req.headers.origin||origins.includes(req.headers.origin)),maxHttpBufferSize:16384,serveClient:false});
@@ -48,11 +51,14 @@ const issueSchema=new mongoose.Schema({
  history:[{status:String,note:String,photo:String,at:Date}]
 },{timestamps:true});
 issueSchema.index({location:'2dsphere'});
+issueSchema.index({createdAt:-1,_id:-1});
+issueSchema.index({owner:1,createdAt:-1,_id:-1});
+issueSchema.index({worker:1,createdAt:-1,_id:-1});
 const Issue=mongoose.model('Issue',issueSchema);
 const err=(res,status,error)=>res.status(status).json({error});
 function validate(schema,body,res){const result=schema.safeParse(body);if(!result.success){err(res,400,result.error.issues.map(x=>x.message).join('; '));return null;}return result.data;}
 function token(user){return jwt.sign({sub:String(user._id)},JWT_SECRET,{algorithm:'HS256',expiresIn:'2h',issuer:'civicresolve'});}
-async function authenticate(req,res,next){try{const raw=req.get('authorization')||'';if(!raw.startsWith('Bearer '))return err(res,401,'Sign in required');const payload=jwt.verify(raw.slice(7),JWT_SECRET,{algorithms:['HS256'],issuer:'civicresolve'});req.user=await User.findById(payload.sub);if(!req.user)return err(res,401,'Account unavailable');next();}catch{return err(res,401,'Invalid or expired session');}}
+async function authenticate(req,res,next){try{const raw=req.get('authorization')||'';if(raw.length>4103||!raw.startsWith('Bearer '))return err(res,401,'Sign in required');const payload=jwt.verify(raw.slice(7),JWT_SECRET,{algorithms:['HS256'],issuer:'civicresolve'});req.user=await User.findById(payload.sub);if(!req.user)return err(res,401,'Account unavailable');next();}catch{return err(res,401,'Invalid or expired session');}}
 const roles=(...allowed)=>(req,res,next)=>allowed.includes(req.user.role)?next():err(res,403,'Access denied');
 const passwordOK=p=>Buffer.byteLength(p,'utf8')<=72;
 app.get('/health',(req,res)=>res.status(mongoose.connection.readyState===1?200:503).json({status:mongoose.connection.readyState===1?'ok':'unavailable'}));
@@ -68,6 +74,8 @@ app.post('/api/auth/login',authLimit,async(req,res)=>{
  res.json({token:token(user),role:user.role});
 });
 app.use('/api',authenticate);
+const writeLimit=rateLimit({windowMs:60*1000,limit:30,keyGenerator:req=>String(req.user._id),standardHeaders:true,legacyHeaders:false});
+app.use('/api',(req,res,next)=>['POST','PATCH','PUT','DELETE'].includes(req.method)?writeLimit(req,res,next):next());
 app.get('/api/notifications',async(req,res)=>{
  const items=await Issue.aggregate(notificationPipeline(req.user));
  const readAt=req.user.notificationsReadAt||new Date(0);
@@ -85,7 +93,7 @@ app.patch('/api/notifications/read',async(req,res)=>{
 });
 app.get('/api/workers',roles('admin'),async(req,res)=>res.json(await User.find({role:'worker'}).select('email').lean()));
 app.get('/api/hotspots',roles('admin'),async(req,res)=>{
- const issues=await Issue.find({status:{$ne:'resolved'}}).sort({createdAt:-1,_id:-1}).limit(100).select('location category priority').lean();
+ const issues=await Issue.find({status:{$ne:'resolved'}}).sort(issueSort()).limit(100).select('location category priority').lean();
  const points=issues.map(i=>({id:String(i._id),latitude:i.location.coordinates[1],longitude:i.location.coordinates[0],category:i.category,priority:i.priority}));
  try{
   const response=await fetch(INTELLIGENCE_URL+'/hotspots',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({points}),signal:AbortSignal.timeout(5000)});
@@ -95,7 +103,7 @@ app.get('/api/hotspots',roles('admin'),async(req,res)=>{
 });
 app.get('/api/issues',async(req,res)=>{
  const filter=req.user.role==='admin'?{}:req.user.role==='worker'?{worker:req.user._id}:{owner:req.user._id};
- const issues=await Issue.find(filter).sort({createdAt:-1}).limit(100).lean();
+ const issues=await Issue.find(filter).sort(issueSort()).limit(100).lean();
  res.json(issues.map(issue=>{if(req.user.role!=='admin'){const {duplicateIds,owner,...rest}=issue;return {...rest,duplicateCount:duplicateIds?.length||0};}return issue;}));
 });
 app.post('/api/issues',roles('citizen'),async(req,res)=>{
@@ -131,7 +139,7 @@ app.patch('/api/issues/:id/status',roles('worker'),async(req,res)=>{
  res.json({id:updated._id,status:updated.status});
 });
 app.use((req,res)=>err(res,404,'Not found'));
-app.use((e,req,res,next)=>{if(e.code===11000)return err(res,409,'Account already exists');if(e.type==='entity.too.large')return err(res,413,'Request too large');if(e.type==='entity.parse.failed')return err(res,400,'Invalid JSON');console.error(e.message);return err(res,500,'Unexpected server error');});
+app.use((e,req,res,next)=>{if(e.code===11000)return err(res,409,'Account already exists');if(e.type==='entity.too.large')return err(res,413,'Request too large');if(e.type==='entity.parse.failed')return err(res,400,'Invalid JSON');console.error('Request failed:',e.name||'Error');return err(res,500,'Unexpected server error');});
 async function bootstrap(email,password,role){
  const parsed=credentials.safeParse({email,password});
  if(!parsed.success||!passwordOK(password)||password.startsWith('replaceWith'))throw Error('Set unique bootstrap credentials for '+role);
