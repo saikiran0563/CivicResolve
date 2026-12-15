@@ -1,9 +1,9 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json .
-RUN npm install
-COPY . .
-RUN chown -R node:node /app
+RUN chown node:node /app
+COPY --chown=node:node package.json .
 USER node
+RUN npm install
+COPY --chown=node:node . .
 EXPOSE 5174
 CMD ["npm","run","dev","--","--host","0.0.0.0","--port","5174","--strictPort"]
