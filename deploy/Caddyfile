@@ -1,0 +1,39 @@
+{$SITE_ADDRESS:http://localhost} {
+  encode gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    X-Frame-Options DENY
+  }
+  handle /api/* {
+    reverse_proxy backend:3000
+  }
+  handle /socket.io/* {
+    reverse_proxy backend:3000
+  }
+  handle /health {
+    reverse_proxy backend:3000
+  }
+  redir /citizen /citizen/ 308
+  redir /admin /admin/ 308
+  redir /worker /worker/ 308
+  handle_path /citizen/* {
+    root * /srv/citizen
+    try_files {path} /index.html
+    file_server
+  }
+  handle_path /admin/* {
+    root * /srv/admin
+    try_files {path} /index.html
+    file_server
+  }
+  handle_path /worker/* {
+    root * /srv/worker
+    try_files {path} /index.html
+    file_server
+  }
+  handle {
+    root * /srv
+    file_server
+  }
+}
