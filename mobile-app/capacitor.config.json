@@ -1,0 +1,10 @@
+{
+  "appId": "com.civicresolve.worker",
+  "appName": "CivicResolve Worker",
+  "webDir": "dist",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}
