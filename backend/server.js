@@ -14,6 +14,8 @@ import {credentials,reportInput,updateInput,allowedTransition,isObjectId} from '
 const {MONGO_URI,MONGO_USER,MONGO_PASSWORD,JWT_SECRET,ADMIN_EMAIL,ADMIN_PASSWORD,WORKER_EMAIL,WORKER_PASSWORD,INTELLIGENCE_URL='http://localhost:8000'}=process.env;
 if(!MONGO_URI||!MONGO_USER||!MONGO_PASSWORD||!JWT_SECRET||JWT_SECRET.length<32||JWT_SECRET.startsWith('replace-'))throw Error('Set Mongo connection credentials and a unique JWT secret of at least 32 characters');
 const app=express();
+// Enabled only for the isolated deployment behind one trusted gateway.
+if(process.env.TRUST_PROXY==='1')app.set('trust proxy',1);
 app.use(helmet());
 const origins=allowedOrigins(process.env.ALLOWED_ORIGINS);
 app.disable('x-powered-by');
