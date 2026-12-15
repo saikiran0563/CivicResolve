@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 const base=process.env.API_URL||'http://localhost:3000/api';
 async function request(path,method='GET',body,token,expected=200){
  const r=await fetch(base+path,{method,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ assert.equal(r.headers.get('cache-control'),'no-store');
  const data=await r.json();assert.equal(r.status,expected,JSON.stringify(data));return data;
 }
 const suffix=Date.now();
