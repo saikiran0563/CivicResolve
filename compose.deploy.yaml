@@ -1,0 +1,60 @@
+name: civicresolve-deploy
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: civicroot
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
+      MONGO_APP_USER: civicapp
+      MONGO_APP_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+    volumes:
+      - deploy-data:/data/db
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/01-app-user.js:ro
+    networks: [private]
+  intelligence:
+    build: ./intelligence-service
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    networks: [private]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    environment:
+      MONGO_URI: mongodb://mongo:27017/civicresolve?authSource=civicresolve
+      MONGO_USER: civicapp
+      MONGO_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      WORKER_EMAIL: ${WORKER_EMAIL:?Set WORKER_EMAIL}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?Set WORKER_PASSWORD}
+      INTELLIGENCE_URL: http://intelligence:8000
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      TRUST_PROXY: '1'
+    depends_on: [mongo,intelligence]
+    networks: [private,web]
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+    ports:
+      - "${PUBLIC_BIND:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND:-127.0.0.1}:443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [web]
+    depends_on: [backend]
+networks:
+  private:
+    internal: true
+  web:
+volumes:
+  deploy-data:
+  caddy-data:
+  caddy-config:
