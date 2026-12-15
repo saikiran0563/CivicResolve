@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.angular
+**/.env
+**/.env.*
+**/__pycache__
+**/android
+**/*.jks
+**/*.keystore
+**/*.apk
+**/*.aab
+.git
+tests
