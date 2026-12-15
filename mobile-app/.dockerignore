@@ -6,3 +6,7 @@ dist
 __pycache__
 .venv
 .git
+
+android/
+*.jks
+*.keystore
