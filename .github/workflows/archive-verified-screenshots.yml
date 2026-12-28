@@ -1,0 +1,39 @@
+name: Archive verified dashboard evidence
+on:
+  push:
+    branches: ['docs/verified-dashboard-screenshots']
+    paths: ['.github/workflows/archive-verified-screenshots.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: civicresolve-live-portfolio-screenshots
+          run-id: 52260963148
+          github-token: ${{ github.token }}
+          path: docs/screenshots
+      - name: Verify exact six approved screenshots
+        run: |
+          test "$(find docs/screenshots -maxdepth 1 -type f | wc -l)" -eq 6
+          sha256sum --check <<'HASHES'
+          5cdd627e102d72c3acd1333215c9da53f9aa29820e2608c6ac0510f6f3b4f9b0  docs/screenshots/admin-dashboard.png
+          5600c309de953da3720ff99ac22bc731056cdf26fef313960f90ea2e71b8f35c  docs/screenshots/admin-mobile.png
+          686338e715da7ab44fbe0588f68e4905738848ea8523428a1ab8018a579b2aad  docs/screenshots/citizen-dashboard.png
+          22bbd8e1b3dc022035a3ff97234de7b69b7b39bd57a263a52e2904e37e3910b5  docs/screenshots/citizen-mobile.png
+          66b8c38ba1bac84f94be87b09433e43fa4f94efddce54b735eae2e87dde3411c  docs/screenshots/worker-dashboard.png
+          120a987a5099182866629b7bcaba3ad906c3c618af9582881f0c06e5fa5740a3  docs/screenshots/worker-mobile.png
+          HASHES
+      - name: Commit evidence and remove one-time workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          git rm .github/workflows/archive-verified-screenshots.yml
+          git commit -m "docs: archive verified real-backend dashboard screenshots"
+          git push origin HEAD:refs/heads/docs/verified-dashboard-screenshots
