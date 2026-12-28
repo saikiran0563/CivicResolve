@@ -35,3 +35,64 @@ jobs:
         run: node --check server.js
       - if: matrix.component != 'backend'
         run: npm run build
+
+  portfolio-live:
+    name: Real backend and portfolio screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create disposable test environment
+        shell: bash
+        run: |
+          umask 077
+          {
+            printf 'MONGO_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+            printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)"
+            printf 'ADMIN_EMAIL=ci-admin@example.test\nADMIN_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+            printf 'WORKER_EMAIL=ci-worker@example.test\nWORKER_PASSWORD=%s\n' "$(openssl rand -hex 24)"
+            printf 'PORTFOLIO_CITIZEN_PASSWORD=%s\nALLOWED_ORIGINS=\n' "$(openssl rand -hex 24)"
+          } > .env
+      - name: Build and start isolated stack
+        run: docker compose --parallel 2 up --build -d
+      - name: Wait for local health and portals
+        shell: bash
+        run: |
+          for url in http://localhost:3000/health http://localhost:8000/health http://localhost:5173 http://localhost:4200 http://localhost:5174; do
+            curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 3 --max-time 6 "$url" >/dev/null
+          done
+      - name: REST smoke test against real backend
+        run: node --env-file=.env scripts/smoke.mjs
+      - name: Install browser test dependencies
+        working-directory: tests/browser
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Verify real-time access and events
+        working-directory: tests/browser
+        run: npm run test:realtime
+      - name: Capture real dashboard screenshots and verify workflow
+        working-directory: tests/browser
+        run: node --env-file=../../.env live-portfolio.mjs
+      - name: Restart database and API without deleting volume
+        run: |
+          docker compose restart mongo backend
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 3 --max-time 6 http://localhost:3000/health >/dev/null
+      - name: Verify persisted report and lifecycle
+        working-directory: tests/browser
+        run: node --env-file=../../.env live-portfolio.mjs --verify-persistence
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: civicresolve-live-portfolio-screenshots
+          path: tests/browser/artifacts/portfolio/
+          if-no-files-found: error
+      - name: Inspect container status on failure
+        if: failure()
+        run: docker compose ps -a
+      - name: Remove disposable CI stack
+        if: always()
+        run: docker compose down -v
