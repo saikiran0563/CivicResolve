@@ -36,6 +36,8 @@ Use only statements that reflect work you understand and can demonstrate. AI ass
 - What does Docker Compose provide? Explain service networking, environment variables, volumes and local ports.
 - What would you change before production? Discuss privacy, media storage, monitoring, tests, deployment, scaling and security.
 
-## Screenshots
+## Screenshots and test evidence
 
-Capture actual running screens with synthetic data, not generated UI mockups. Recommended files: citizen-dashboard.png, admin-dashboard.png, worker-dashboard.png, and hotspot-map.png. Hide credentials, emails, real coordinates and personal information. Save under docs/screenshots/ and add Markdown image links to README only after the images exist. The screenshots directory is not populated in this release candidate.
+[View the gallery](screenshots/README.md) of six real Chromium captures (desktop and mobile for each role) using synthetic accounts and reports. The [real-backend integration run](https://github.com/saikiran0563/CivicResolve/actions/runs/52260963148) passed role checks, REST and real-time smoke tests, dashboard layout checks and report persistence after restarting MongoDB and the API.
+
+These screenshots are from automated CI, not a public deployment or a manual walkthrough. Do the three-tab demo locally before interviews, including map and language switching. Do not expose credentials, real coordinates or personal data.
