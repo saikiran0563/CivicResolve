@@ -81,7 +81,19 @@ docker compose exec backend npm test
 node --env-file=.env scripts/smoke.mjs
 ```
 
-CI runs Python/Node unit tests and frontend builds. Final local automated verification (commit `c990baf`): 11 Python unit tests, 6 Node unit tests, REST and real-time smoke tests, and 9 Playwright layout tests passed. The browser tests use mocked API data. Manual verification and screenshots remain tracked in the [verification checklist](docs/VERIFICATION.md). Smoke tests create synthetic records.
+CI runs Python/Node unit tests, frontend builds, and a separate live Docker Compose integration job. Final local automated verification (commit `c990baf`): 11 Python unit tests, 6 Node unit tests, REST and real-time smoke tests, and 9 Playwright layout tests passed; those browser layout tests used mocked API data.
+
+On 28 December 2026, the [real-backend CI run](https://github.com/saikiran0563/CivicResolve/actions/runs/52260963148) passed all six jobs, including authenticated Chromium dashboard checks at desktop (1440 px) and mobile (390 px) widths, role access, REST and real-time smoke tests, issue assignment and resolution, and persistence of the issue and history after restarting MongoDB and the API. This is automated evidence using a disposable database and synthetic accounts, not a manual usability or production audit. See the [verification checklist](docs/VERIFICATION.md) for remaining checks.
+
+## Dashboard screenshots
+
+Captured by Chromium from the actual running stack, with synthetic data only. See the [full gallery](docs/screenshots/README.md) for six desktop and mobile views.
+
+| Citizen | Administrator | Worker |
+|---|---|---|
+| [Desktop](docs/screenshots/citizen-dashboard.png) · [Mobile](docs/screenshots/citizen-mobile.png) | [Desktop](docs/screenshots/admin-dashboard.png) · [Mobile](docs/screenshots/admin-mobile.png) | [Desktop](docs/screenshots/worker-dashboard.png) · [Mobile](docs/screenshots/worker-mobile.png) |
+
+![Citizen dashboard with synthetic report](docs/screenshots/citizen-dashboard.png)
 
 ## Repository structure
 
