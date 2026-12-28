@@ -62,7 +62,7 @@ jobs:
         shell: bash
         run: |
           for url in http://localhost:3000/health http://localhost:8000/health http://localhost:5173 http://localhost:4200 http://localhost:5174; do
-            curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 3 "$url" >/dev/null
+            curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 3 --max-time 6 "$url" >/dev/null
           done
       - name: REST smoke test against real backend
         run: node --env-file=.env scripts/smoke.mjs
@@ -80,7 +80,7 @@ jobs:
       - name: Restart database and API without deleting volume
         run: |
           docker compose restart mongo backend
-          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 3 http://localhost:3000/health >/dev/null
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 3 --max-time 6 http://localhost:3000/health >/dev/null
       - name: Verify persisted report and lifecycle
         working-directory: tests/browser
         run: node --env-file=../../.env live-portfolio.mjs --verify-persistence
@@ -90,6 +90,9 @@ jobs:
           name: civicresolve-live-portfolio-screenshots
           path: tests/browser/artifacts/portfolio/
           if-no-files-found: error
+      - name: Inspect container status on failure
+        if: failure()
+        run: docker compose ps -a
       - name: Remove disposable CI stack
         if: always()
         run: docker compose down -v
